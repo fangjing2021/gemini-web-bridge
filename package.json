@@ -1,0 +1,16 @@
+{
+  "name": "gemini-web-bridge",
+  "version": "1.0.2",
+  "description": "Project-agnostic bidirectional MCP bridge between Antigravity and Gemini Web in Chrome",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "hub": "node src/hub.mjs",
+    "mcp": "node src/mcp-server.mjs",
+    "test": "node test/run-tests.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "ws": "^8.18.0"
+  }
+}

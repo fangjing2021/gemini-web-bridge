@@ -1,0 +1,58 @@
+{
+  "inputBox": [
+    "div.ql-editor[contenteditable='true']",
+    "rich-textarea [contenteditable='true']",
+    "[role='textbox'][contenteditable='true']"
+  ],
+  "sendButton": [
+    "button.send-button",
+    "button[aria-label*='Send']",
+    "button[aria-label*='发送']",
+    "button[mattooltip*='Send']",
+    "button[mattooltip*='发送']"
+  ],
+  "stopButton": [
+    "button[aria-label*='Stop']",
+    "button[aria-label*='停止']",
+    "button.stop-button",
+    ".stop-icon"
+  ],
+  "responseContainers": [
+    "model-response",
+    "response-container",
+    "[data-test-id='model-response']"
+  ],
+  "responseContent": [
+    ".model-response-text",
+    "message-content .markdown",
+    "message-content"
+  ],
+  "actionBar": [
+    "message-actions",
+    "button[aria-label*='Copy']",
+    "button[aria-label*='复制']"
+  ],
+  "fileInput": [
+    "input[type='file']"
+  ],
+  "dropZone": [
+    "xap-dropzone",
+    "[data-dropzone]",
+    "rich-textarea",
+    "div.ql-editor[contenteditable='true']",
+    "main"
+  ],
+  "attachmentPreview": [
+    "file-preview",
+    "uploader-file-preview",
+    "[data-test-id*='file-preview']",
+    "button[aria-label*='Remove file']",
+    "button[aria-label*='移除']",
+    "button[aria-label*='删除']"
+  ],
+  "newChatButton": [
+    "button[aria-label*='New chat']",
+    "button[aria-label*='新对话']",
+    "a[href='/app']"
+  ]
+}
