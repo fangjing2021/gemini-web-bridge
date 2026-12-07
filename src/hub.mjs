@@ -1,10 +1,20 @@
+import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
+import { promisify } from "node:util";
 import { WebSocketServer, WebSocket } from "ws";
 import {
   ALLOWED_EXTENSION_ID,
+  AUTO_LAUNCH_CHROME,
+  AUTO_OPEN_TAB,
+  BRIDGE_VERSION,
+  CHROME_APP,
+  CHROME_CONNECT_WAIT_MS,
+  CHROME_LAUNCH_BG,
+  CHROME_LAUNCH_COOLDOWN_MS,
+  DEFAULT_TAB_URL,
   DEFAULT_TIMEOUT_MS,
   HOST,
   HUB_LOG_FILE,
@@ -12,11 +22,15 @@ import {
   LOGS_DIR,
   PID_FILE,
   PORT,
+  TAB_READY_TIMEOUT_MS,
+  UI_DEFAULTS,
   WS_MAX_PAYLOAD_BYTES,
   WS_PING_INTERVAL_MS,
 } from "./config.mjs";
 import { commitFileCache, readAttachFiles, readInlineFiles, resetFileCache } from "./files.mjs";
 import { appendTranscript } from "./transcript.mjs";
+
+const execFileAsync = promisify(execFile);
 
 await fsp.mkdir(LOGS_DIR, { recursive: true });
 
@@ -30,10 +44,19 @@ function log(level, msg) {
 
 let activeWs = null;
 let hubReady = false;
+let chromeLaunchPromise = null;
+let lastChromeLaunchAt = 0;
+
+// Set of callbacks waiting for activeWs connection
+const wsConnectWaiters = new Set();
 // requestId -> { resolve, reject, timer }
 const pendingRequests = new Map();
 // queueKey -> Promise tail
 const tabQueues = new Map();
+
+function isValidGeminiUrl(raw) {
+  return typeof raw === "string" && /^https:\/\/gemini\.google\.com(\/|$)/.test(raw.trim());
+}
 
 function enqueueForTab(queueKey, taskFn) {
   const prev = tabQueues.get(queueKey) || Promise.resolve();
@@ -47,18 +70,131 @@ function enqueueForTab(queueKey, taskFn) {
   return next;
 }
 
-function getQueueKey(tabId, tabUrl) {
-  if (tabId !== undefined && tabId !== null && tabId !== "") return `id:${tabId}`;
-  if (tabUrl) return `url:${tabUrl}`;
-  return "default";
-}
-
 function rejectAllPending(reason) {
   for (const [id, entry] of pendingRequests.entries()) {
     clearTimeout(entry.timer);
     entry.reject(new Error(reason));
     pendingRequests.delete(id);
   }
+}
+
+function waitForExtensionConnection(timeoutMs) {
+  if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const waiter = {
+      resolve: () => {
+        clearTimeout(timer);
+        wsConnectWaiters.delete(waiter);
+        resolve();
+      },
+      reject: (err) => {
+        clearTimeout(timer);
+        wsConnectWaiters.delete(waiter);
+        reject(err);
+      },
+    };
+    const timer = setTimeout(() => {
+      wsConnectWaiters.delete(waiter);
+      reject(new Error(`Timed out waiting for Chrome extension to connect (${timeoutMs} ms)`));
+    }, timeoutMs);
+    wsConnectWaiters.add(waiter);
+  });
+}
+
+async function isChromeRunning() {
+  try {
+    await execFileAsync("pgrep", ["-x", CHROME_APP], { timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function getChromeWindowCount() {
+  try {
+    const escaped = CHROME_APP.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const { stdout } = await execFileAsync(
+      "osascript",
+      ["-e", `tell application "${escaped}" to count of windows`],
+      { timeout: 3000 }
+    );
+    const n = Number.parseInt(stdout.trim(), 10);
+    return Number.isFinite(n) ? n : -1;
+  } catch {
+    return -1;
+  }
+}
+
+async function openChromeApp(targetUrl) {
+  const args = [];
+  if (CHROME_LAUNCH_BG) {
+    args.push("-g");
+  }
+  args.push("-a", CHROME_APP);
+  if (targetUrl) {
+    args.push(targetUrl);
+  }
+  log("INFO", `Launching Chrome via open ${args.join(" ")}`);
+  await execFileAsync("open", args, { timeout: 10_000 });
+  lastChromeLaunchAt = Date.now();
+}
+
+async function launchChromeIfNeeded(launchUrl) {
+  if (chromeLaunchPromise) {
+    return chromeLaunchPromise;
+  }
+
+  chromeLaunchPromise = (async () => {
+    const running = await isChromeRunning();
+    if (!running) {
+      if (Date.now() - lastChromeLaunchAt < CHROME_LAUNCH_COOLDOWN_MS) {
+        await waitForExtensionConnection(CHROME_CONNECT_WAIT_MS);
+        return;
+      }
+      await openChromeApp(launchUrl);
+      await waitForExtensionConnection(CHROME_CONNECT_WAIT_MS);
+      return;
+    }
+
+    // Chrome process is running: give Service Worker a brief window to reconnect
+    try {
+      await waitForExtensionConnection(2500);
+      return;
+    } catch {
+      // still not connected
+    }
+
+    const winCount = await getChromeWindowCount();
+    if (winCount === 0 && Date.now() - lastChromeLaunchAt >= CHROME_LAUNCH_COOLDOWN_MS) {
+      await openChromeApp(launchUrl);
+      await waitForExtensionConnection(CHROME_CONNECT_WAIT_MS);
+      return;
+    }
+
+    throw new Error(
+      `Chrome (${CHROME_APP}) is already running (${winCount >= 0 ? `${winCount} window(s)` : "unknown windows"}), ` +
+      `but the gemini-web-bridge extension is not connected. Open chrome://extensions/ and ensure Gemini Web Bridge is enabled or click Reload.`
+    );
+  })().finally(() => {
+    chromeLaunchPromise = null;
+  });
+
+  return chromeLaunchPromise;
+}
+
+async function ensureExtensionConnected({ allowAutoLaunch = AUTO_LAUNCH_CHROME, launchUrl = DEFAULT_TAB_URL } = {}) {
+  if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+    return;
+  }
+
+  if (process.platform === "darwin" && allowAutoLaunch && AUTO_LAUNCH_CHROME) {
+    await launchChromeIfNeeded(launchUrl);
+    return;
+  }
+
+  throw new Error("Chrome extension is not connected to Hub. Ensure Chrome is open and the extension is enabled.");
 }
 
 function sendExtensionCommand(payload, timeoutMs = 15_000) {
@@ -156,8 +292,10 @@ const server = http.createServer(async (req, res) => {
       }
       sendJson(res, 200, {
         ok: true,
+        version: BRIDGE_VERSION,
         pid: process.pid,
         extensionConnected: Boolean(activeWs && activeWs.readyState === WebSocket.OPEN),
+        chromeLaunching: Boolean(chromeLaunchPromise),
         uptimeSec: Math.floor(process.uptime()),
       });
       return;
@@ -168,9 +306,33 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && reqUrl.pathname === "/shutdown") {
+      sendJson(res, 200, { ok: true, shuttingDown: true });
+      setTimeout(() => shutdown(), 50);
+      return;
+    }
+
     if (req.method === "GET" && reqUrl.pathname === "/tabs") {
+      await ensureExtensionConnected({ allowAutoLaunch: false });
       const result = await sendExtensionCommand({ action: "list_tabs" }, 10_000);
       sendJson(res, 200, { ok: true, tabs: result.tabs || [] });
+      return;
+    }
+
+    if (req.method === "POST" && reqUrl.pathname === "/inspect-ui") {
+      const body = await readJsonBody(req);
+      const { tabId = null, tabUrl = "", expandMenus = false, autoOpen = false } = body;
+      await ensureExtensionConnected({ allowAutoLaunch: Boolean(autoOpen) });
+      const extRes = await sendExtensionCommand(
+        {
+          action: "inspect_ui",
+          tabId,
+          tabUrl,
+          expandMenus: Boolean(expandMenus),
+        },
+        15_000
+      );
+      sendJson(res, 200, { ok: true, ...extRes });
       return;
     }
 
@@ -185,6 +347,12 @@ const server = http.createServer(async (req, res) => {
         newChat = false,
         timeoutMs = DEFAULT_TIMEOUT_MS,
         sessionName = "",
+        chatMode = UI_DEFAULTS.chatMode,
+        model = UI_DEFAULTS.model,
+        thinkingLevel = UI_DEFAULTS.thinkingLevel,
+        strictConfig = UI_DEFAULTS.strictUiConfig,
+        autoOpen = AUTO_OPEN_TAB,
+        defaultUrl = DEFAULT_TAB_URL,
       } = body;
 
       if (!String(message).trim() && inlineFiles.length === 0 && attachFiles.length === 0) {
@@ -192,15 +360,40 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      const queueKey = getQueueKey(tabId, tabUrl);
+      const effectiveAutoOpen = Boolean(autoOpen);
+      const launchUrl = isValidGeminiUrl(tabUrl) ? tabUrl.trim() : defaultUrl;
+      await ensureExtensionConnected({
+        allowAutoLaunch: effectiveAutoOpen && AUTO_LAUNCH_CHROME,
+        launchUrl,
+      });
+
+      // Step 1: Resolve or create target tab under a lightweight serialization lock
+      // so concurrent cold-starts never open duplicate tabs.
+      const tabInfo = await enqueueForTab("__resolve__", () =>
+        sendExtensionCommand(
+          {
+            action: "ensure_tab",
+            tabId,
+            tabUrl,
+            autoOpen: effectiveAutoOpen,
+            defaultUrl,
+            readyTimeoutMs: TAB_READY_TIMEOUT_MS,
+          },
+          TAB_READY_TIMEOUT_MS * 2 + 15_000
+        )
+      );
+
+      const resolvedTabId = tabInfo.tabId;
+      const effectiveCacheKey = `id:${resolvedTabId}`;
       const effectiveTimeout = Math.max(10_000, Number(timeoutMs) || DEFAULT_TIMEOUT_MS);
 
-      const response = await enqueueForTab(queueKey, async () => {
-        if (newChat) {
-          resetFileCache(queueKey);
+      // Step 2: Serialize send per resolved tab.id
+      const response = await enqueueForTab(effectiveCacheKey, async () => {
+        if (newChat || tabInfo.isFreshChat) {
+          resetFileCache(effectiveCacheKey);
         }
 
-        const { blocks, summaries: inlineSummaries, pendingCommits } = await readInlineFiles(inlineFiles, queueKey);
+        const { blocks, summaries: inlineSummaries, pendingCommits } = await readInlineFiles(inlineFiles, effectiveCacheKey);
         const { attachments, summaries: attachSummaries } = await readAttachFiles(attachFiles);
 
         const fullMessage = blocks.length > 0
@@ -210,24 +403,31 @@ const server = http.createServer(async (req, res) => {
         const extRes = await sendExtensionCommand(
           {
             action: "send",
+            tabId: resolvedTabId,
             message: fullMessage,
             attachments,
-            tabId,
-            tabUrl,
             newChat: Boolean(newChat),
+            chatMode: String(chatMode || UI_DEFAULTS.chatMode).toLowerCase(),
+            model: String(model || UI_DEFAULTS.model).toLowerCase(),
+            thinkingLevel: String(thinkingLevel || UI_DEFAULTS.thinkingLevel).toLowerCase(),
+            strictConfig: strictConfig !== undefined ? Boolean(strictConfig) : UI_DEFAULTS.strictUiConfig,
+            readyTimeoutMs: TAB_READY_TIMEOUT_MS,
             timeoutMs: effectiveTimeout,
           },
-          effectiveTimeout + 15_000
+          effectiveTimeout + TAB_READY_TIMEOUT_MS * 2 + 25_000
         );
 
-        // Commit file hash cache only after extension confirms successful send & reply
-        commitFileCache(queueKey, pendingCommits);
+        commitFileCache(effectiveCacheKey, pendingCommits);
 
-        const resolvedSession = sessionName || extRes.tabTitle || (extRes.tabId ? `tab-${extRes.tabId}` : "default");
+        const uiWarnings = Array.isArray(extRes.uiWarnings) ? extRes.uiWarnings : [];
+        const resolvedSession = sessionName || extRes.tabTitle || `tab-${resolvedTabId}`;
         const transcriptPath = await appendTranscript({
           sessionName: resolvedSession,
           tabTitle: extRes.tabTitle || "",
           tabUrl: extRes.tabUrl || "",
+          chatMode: extRes.chatMode || chatMode,
+          modelLabel: extRes.modelLabel || model,
+          uiWarnings,
           message: String(message),
           inlineSummaries,
           attachSummaries,
@@ -237,9 +437,14 @@ const server = http.createServer(async (req, res) => {
         return {
           ok: true,
           replyMarkdown: extRes.replyMarkdown || "",
-          tabId: extRes.tabId ?? null,
+          tabId: extRes.tabId ?? resolvedTabId,
           tabUrl: extRes.tabUrl || "",
           tabTitle: extRes.tabTitle || "",
+          tabCreated: Boolean(tabInfo.tabCreated),
+          chatMode: extRes.chatMode || chatMode,
+          model: extRes.model || model,
+          modelLabel: extRes.modelLabel || "",
+          uiWarnings,
           transcriptPath,
         };
       });
@@ -250,18 +455,24 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && reqUrl.pathname === "/read-last") {
       const body = await readJsonBody(req);
-      const { tabId = null, tabUrl = "", timeoutMs = 15_000 } = body;
-      const queueKey = getQueueKey(tabId, tabUrl);
+      const { tabId = null, tabUrl = "", autoOpen, timeoutMs = 15_000 } = body;
+      const isSpecificUrl = /^https:\/\/gemini\.google\.com\/.+/.test(String(tabUrl || "").trim());
+      const effectiveAutoOpen = autoOpen !== undefined ? Boolean(autoOpen) : isSpecificUrl;
 
-      const extRes = await enqueueForTab(queueKey, () =>
-        sendExtensionCommand(
-          {
-            action: "read_last",
-            tabId,
-            tabUrl,
-          },
-          Math.max(5_000, Number(timeoutMs) || 15_000)
-        )
+      await ensureExtensionConnected({
+        allowAutoLaunch: effectiveAutoOpen && AUTO_LAUNCH_CHROME,
+        launchUrl: isSpecificUrl ? tabUrl.trim() : DEFAULT_TAB_URL,
+      });
+
+      const extRes = await sendExtensionCommand(
+        {
+          action: "read_last",
+          tabId,
+          tabUrl,
+          autoOpen: effectiveAutoOpen,
+          readyTimeoutMs: TAB_READY_TIMEOUT_MS,
+        },
+        Math.max(5_000, Number(timeoutMs) || 15_000) + TAB_READY_TIMEOUT_MS * 2 + 10_000
       );
 
       sendJson(res, 200, {
@@ -330,6 +541,10 @@ wss.on("connection", (ws, req) => {
   }
   activeWs = ws;
 
+  for (const waiter of Array.from(wsConnectWaiters)) {
+    waiter.resolve();
+  }
+
   ws.on("message", (raw) => {
     let msg;
     try {
@@ -391,12 +606,15 @@ server.listen(PORT, HOST, async () => {
   await fsp.writeFile(PID_FILE, String(process.pid), "utf8");
   await fsp.writeFile(HUB_TOKEN_FILE, HUB_TOKEN, { encoding: "utf8", mode: 0o600 });
   hubReady = true;
-  log("INFO", `Hub listening on http://${HOST}:${PORT} (pid=${process.pid})`);
+  log("INFO", `Hub v${BRIDGE_VERSION} listening on http://${HOST}:${PORT} (pid=${process.pid})`);
 });
 
 async function shutdown() {
   clearInterval(pingInterval);
   rejectAllPending("Hub shutting down");
+  for (const waiter of Array.from(wsConnectWaiters)) {
+    waiter.reject(new Error("Hub shutting down"));
+  }
   if (activeWs) {
     try {
       activeWs.close(1001, "Hub shutting down");

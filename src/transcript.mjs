@@ -19,6 +19,9 @@ export async function appendTranscript({
   sessionName = "default",
   tabTitle = "",
   tabUrl = "",
+  chatMode = "",
+  modelLabel = "",
+  uiWarnings = [],
   message = "",
   inlineSummaries = [],
   attachSummaries = [],
@@ -28,14 +31,24 @@ export async function appendTranscript({
   const filePath = path.join(TRANSCRIPTS_DIR, `${safeName(sessionName)}.md`);
   const ts = formatTimestamp();
 
+  const metaLines = [
+    `- **Tab**: ${tabTitle || "(untitled)"} (${tabUrl || "unknown"})`,
+  ];
+  if (chatMode || modelLabel) {
+    metaLines.push(`- **Mode / Model**: ${chatMode || "default"} / ${modelLabel || "default"}`);
+  }
+  if (uiWarnings && uiWarnings.length > 0) {
+    metaLines.push(`- **UI Warnings**: ${uiWarnings.join(", ")}`);
+  }
+  metaLines.push(`- **Inline Files**: ${inlineSummaries.length ? inlineSummaries.join(", ") : "None"}`);
+  metaLines.push(`- **Attachments**: ${attachSummaries.length ? attachSummaries.join(", ") : "None"}`);
+
   const entry = [
     "",
     "---",
     "",
     `## [${ts}] Antigravity -> Gemini Web`,
-    `- **Tab**: ${tabTitle || "(untitled)"} (${tabUrl || "unknown"})`,
-    `- **Inline Files**: ${inlineSummaries.length ? inlineSummaries.join(", ") : "None"}`,
-    `- **Attachments**: ${attachSummaries.length ? attachSummaries.join(", ") : "None"}`,
+    ...metaLines,
     "",
     message,
     "",

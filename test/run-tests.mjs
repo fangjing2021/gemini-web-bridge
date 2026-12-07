@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
+import { BRIDGE_VERSION, UI_DEFAULTS, parseBool, parseIntClamp } from "../src/config.mjs";
 import { commitFileCache, isSensitiveFile, readInlineFiles, resetFileCache } from "../src/files.mjs";
 
 const mdCode = await fs.readFile(new URL("../extension/markdown.js", import.meta.url), "utf8");
@@ -130,6 +131,20 @@ function testMarkdown() {
   assert.match(md, /\| 1 \| 2 \|/);
 }
 
+function testConfig() {
+  assert.equal(BRIDGE_VERSION, "1.0.4");
+  assert.equal(parseBool("1", false), true);
+  assert.equal(parseBool("false", true), false);
+  assert.equal(parseBool("", true), true);
+  assert.equal(parseIntClamp("999999", 1000, 100, 5000), 5000);
+  assert.equal(parseIntClamp("bad", 1000, 100, 5000), 1000);
+  assert.equal(UI_DEFAULTS.chatMode, "task");
+  assert.equal(UI_DEFAULTS.model, "neon");
+  assert.equal(UI_DEFAULTS.thinkingLevel, "high");
+  assert.equal(UI_DEFAULTS.strictUiConfig, true);
+}
+
 await testFiles();
 testMarkdown();
+testConfig();
 console.log("ALL_UNIT_TESTS_PASSED");

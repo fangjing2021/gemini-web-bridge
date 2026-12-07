@@ -4,6 +4,11 @@
     "rich-textarea [contenteditable='true']",
     "[role='textbox'][contenteditable='true']"
   ],
+  "composerRoot": [
+    "input-area-v2",
+    ".input-area-container",
+    "form"
+  ],
   "sendButton": [
     "button.send-button",
     "button[aria-label*='Send']",
@@ -14,18 +19,39 @@
   "stopButton": [
     "button[aria-label*='Stop']",
     "button[aria-label*='停止']",
+    "button[aria-label*='Cancel']",
+    "button[aria-label*='取消']",
+    "button[mattooltip*='Stop']",
+    "button[mattooltip*='停止']",
     "button.stop-button",
     ".stop-icon"
+  ],
+  "busyIndicators": [
+    "[aria-busy='true']",
+    "mat-progress-bar",
+    "mat-spinner",
+    "[role='progressbar']",
+    ".thinking-indicator",
+    "button[aria-label*='暂停']"
   ],
   "responseContainers": [
     "model-response",
     "response-container",
-    "[data-test-id='model-response']"
+    "task-response",
+    "[data-test-id='model-response']",
+    "[data-test-id*='response']"
   ],
   "responseContent": [
+    ".response-container-content .markdown",
+    ".task-output .markdown",
     ".model-response-text",
     "message-content .markdown",
     "message-content"
+  ],
+  "thoughtContainers": [
+    "model-thoughts",
+    ".thoughts-container",
+    "[data-test-id*='thought']"
   ],
   "actionBar": [
     "message-actions",
@@ -54,5 +80,47 @@
     "button[aria-label*='New chat']",
     "button[aria-label*='新对话']",
     "a[href='/app']"
+  ],
+  "loginWall": [
+    "a[href*='accounts.google.com']",
+    "button[aria-label*='Sign in']",
+    "button[aria-label*='登录']"
+  ],
+  "modeLabels": {
+    "chat": ["对话", "Chat"],
+    "task": ["任务", "Task", "Tasks"]
+  },
+  "modelPickerTriggers": [
+    "[data-test-id*='model-selector']",
+    "[data-test-id*='bard-mode-menu-button']",
+    "button[aria-haspopup='menu']",
+    "button[aria-haspopup='listbox']"
+  ],
+  "modelKeywords": {
+    "auto": ["自动", "Auto"],
+    "hydrogen": ["4 Hydrogen", "Hydrogen", "日常帮助"],
+    "neon": ["4 Neon", "Neon", "更深入的分析"],
+    "carbon": ["4 Carbon", "Carbon", "代码和复杂工作"]
+  },
+  "thinkingTriggerLabels": ["思考等级", "Thinking level", "思考深度"],
+  "thinkingLabels": {
+    "low": ["低", "Low"],
+    "medium": ["中", "Medium"],
+    "high": ["高", "High"]
+  },
+  "menuOverlays": [
+    ".cdk-overlay-container [role='menu']",
+    ".cdk-overlay-container .mat-mdc-menu-panel",
+    ".cdk-overlay-container [role='listbox']",
+    "[role='menu']",
+    "[role='listbox']"
+  ],
+  "menuItems": [
+    "[role='menuitem']",
+    "[role='menuitemradio']",
+    "[role='option']",
+    "button.mat-mdc-menu-item",
+    ".mat-mdc-menu-item",
+    "button"
   ]
 }
