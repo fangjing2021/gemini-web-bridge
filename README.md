@@ -133,6 +133,10 @@ npm run check && npm test
 | `GEMINI_STRICT_UI_CONFIG` | `"1"` | `"1"` 时核心模式/模型校验失败直接拦截发送 |
 | `GEMINI_DEFAULT_TIMEOUT_MS` | `"360000"` | 等待网页版生成回复的默认超时（ms） |
 
+> **提示（不同账号模型名称适配与跨平台说明）**：
+> - 不同地区/账号在 Gemini 网页版看到的模型名称可能不同（例如显示为 `2.5 Pro` / `2.5 Flash` 而非 `4 Neon`）。您可以在 [`extension/selectors.json`](./extension/selectors.json) 的 `modelKeywords` 中自定义匹配关键词，或者直接将 `GEMINI_DEFAULT_MODEL`、`GEMINI_DEFAULT_CHAT_MODE`、`GEMINI_DEFAULT_THINKING_LEVEL` 设为 `"keep"`（完全沿用网页当前选定状态）。
+> - **Windows / Linux 用户**：自动拉起 Chrome 功能（`GEMINI_AUTO_LAUNCH_CHROME`）目前仅针对 macOS `open -a` 实现；在 Windows / Linux 上只需手动保持 Chrome 打开（建议设 `GEMINI_AUTO_LAUNCH_CHROME="0"`），其余自动建页、休眠唤醒与双向通信功能均可正常使用。
+
 ---
 
 ## 双 AI 协作规范模板（可选）
@@ -173,6 +177,8 @@ gemini-web-bridge/
 
 ---
 
-## License
+## License & 免责声明
 
-[MIT](./LICENSE)
+- 协议：[MIT](./LICENSE)
+- 免责声明：本项目为个人开源本地自动化桥接工具，非 Google 官方产品，与 Google 无任何关联。若 Gemini 网页版前端 DOM 结构改版，可通过调整 [`extension/selectors.json`](./extension/selectors.json) 适配。
+

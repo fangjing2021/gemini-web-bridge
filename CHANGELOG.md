@@ -2,6 +2,12 @@
 
 All notable changes to `gemini-web-bridge` are documented in this file.
 
+## [1.0.6] - 2026-12-07
+
+### Added
+- Added `engines` (`node >= 20.0.0`), `author`, `repository`, `homepage`, and `bugs` metadata to `package.json`.
+- Updated `README.md` with `extension/selectors.json` `modelKeywords` customization guidance, Windows/Linux cross-platform notes, and open-source disclaimer.
+
 ## [1.0.5] - 2026-12-07
 
 ### Added

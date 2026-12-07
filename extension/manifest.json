@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gemini Web Bridge",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Bidirectional WebSocket bridge between local Antigravity MCP Hub and Gemini Web.",
   "permissions": [
     "tabs",
