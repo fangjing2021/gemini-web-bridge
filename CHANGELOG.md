@@ -2,6 +2,11 @@
 
 All notable changes to `gemini-web-bridge` are documented in this file.
 
+## [1.0.7] - 2026-12-07
+
+### Added
+- Expanded `README.md` with a comprehensive end-to-end user guide: Table of Contents, step-by-step Node.js/Chrome/MCP setup (Antigravity, Claude Desktop, Cursor), verification walkthrough, multi-project `.gemini-web-tab` & dual-AI workflow examples, and troubleshooting FAQ.
+
 ## [1.0.6] - 2026-12-07
 
 ### Added

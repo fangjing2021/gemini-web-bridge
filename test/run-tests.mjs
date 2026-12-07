@@ -132,7 +132,7 @@ function testMarkdown() {
 }
 
 function testConfig() {
-  assert.equal(BRIDGE_VERSION, "1.0.6");
+  assert.equal(BRIDGE_VERSION, "1.0.7");
   assert.equal(parseBool("1", false), true);
   assert.equal(parseBool("false", true), false);
   assert.equal(parseBool("", true), true);
