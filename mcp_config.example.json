@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "gemini-web": {
+      "command": "/ABSOLUTE/PATH/TO/node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/gemini-web-bridge/src/mcp-server.mjs"
+      ],
+      "env": {
+        "GEMINI_BRIDGE_PORT": "18765",
+        "GEMINI_AUTO_LAUNCH_CHROME": "1",
+        "GEMINI_CHROME_APP": "Google Chrome",
+        "GEMINI_CHROME_LAUNCH_BG": "1",
+        "GEMINI_CHROME_CONNECT_WAIT_MS": "20000",
+        "GEMINI_AUTO_OPEN_TAB": "1",
+        "GEMINI_DEFAULT_TAB_URL": "https://gemini.google.com/app",
+        "GEMINI_TAB_READY_TIMEOUT_MS": "25000",
+        "GEMINI_DEFAULT_CHAT_MODE": "task",
+        "GEMINI_DEFAULT_MODEL": "neon",
+        "GEMINI_DEFAULT_THINKING_LEVEL": "high",
+        "GEMINI_STRICT_UI_CONFIG": "1",
+        "GEMINI_DEFAULT_TIMEOUT_MS": "360000"
+      },
+      "timeoutSeconds": 450
+    }
+  }
+}
