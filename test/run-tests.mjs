@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
-import { BRIDGE_VERSION, UI_DEFAULTS, parseBool, parseIntClamp } from "../src/config.mjs";
+import { BRIDGE_VERSION, UI_DEFAULTS, parseBool, parseIntClamp, resolveDataDir } from "../src/config.mjs";
 import { commitFileCache, isSensitiveFile, readInlineFiles, resetFileCache } from "../src/files.mjs";
+import { acquireInstallLock, ensureRuntimeReady, findNpmExecutable } from "../scripts/plugin-mcp.mjs";
 
 const mdCode = await fs.readFile(new URL("../extension/markdown.js", import.meta.url), "utf8");
 vm.runInThisContext(mdCode);
@@ -132,7 +134,7 @@ function testMarkdown() {
 }
 
 function testConfig() {
-  assert.equal(BRIDGE_VERSION, "1.0.7");
+  assert.equal(BRIDGE_VERSION, "1.0.8");
   assert.equal(parseBool("1", false), true);
   assert.equal(parseBool("false", true), false);
   assert.equal(parseBool("", true), true);
@@ -142,9 +144,97 @@ function testConfig() {
   assert.equal(UI_DEFAULTS.model, "neon");
   assert.equal(UI_DEFAULTS.thinkingLevel, "high");
   assert.equal(UI_DEFAULTS.strictUiConfig, true);
+
+  assert.equal(resolveDataDir({}, "/tmp/fallback-root"), path.resolve("/tmp/fallback-root"));
+  assert.equal(resolveDataDir({ PLUGIN_DATA: "/tmp/plugin-data" }, "/tmp/fallback-root"), path.resolve("/tmp/plugin-data"));
+  assert.equal(
+    resolveDataDir(
+      { GEMINI_BRIDGE_DATA_DIR: "/tmp/custom-data", PLUGIN_DATA: "/tmp/plugin-data" },
+      "/tmp/fallback-root"
+    ),
+    path.resolve("/tmp/custom-data")
+  );
+}
+
+async function testPluginBootstrap() {
+  const npmName = process.platform === "win32" ? "npm.cmd" : "npm";
+  const foundSibling = findNpmExecutable("/custom/bin/node", (p) => p === path.join(path.resolve("/custom/bin"), npmName));
+  assert.equal(foundSibling.command, path.join(path.resolve("/custom/bin"), npmName));
+
+  const fallbackNpm = findNpmExecutable("/custom/bin/node", () => false);
+  assert.equal(fallbackNpm.command, npmName);
+
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "gwb-plugin-test-"));
+  try {
+    const pluginRoot = path.join(tmpDir, "plugin-root");
+    const dataDir = path.join(tmpDir, "plugin-data");
+    await fs.mkdir(path.join(pluginRoot, "src"), { recursive: true });
+    await fs.writeFile(path.join(pluginRoot, "src", "mcp-server.mjs"), "// mock mcp\n", "utf8");
+    await fs.writeFile(path.join(pluginRoot, "package.json"), JSON.stringify({ name: "gemini-web-bridge", version: "1.0.8" }), "utf8");
+    await fs.writeFile(path.join(pluginRoot, "package-lock.json"), "{}\n", "utf8");
+
+    // Pre-plant obsolete file in runtime/src to verify clean src sync
+    const runtimeDir = path.join(dataDir, "runtime");
+    await fs.mkdir(path.join(runtimeDir, "src"), { recursive: true });
+    await fs.writeFile(path.join(runtimeDir, "src", "obsolete.mjs"), "// old\n", "utf8");
+
+    // 1. Failed install must NOT leave .bridge-version marker
+    await assert.rejects(
+      ensureRuntimeReady({
+        pluginRoot,
+        dataDir,
+        installFn: async () => {
+          throw new Error("network down");
+        },
+        lockOptions: { pollMs: 20 },
+      }),
+      /network down/
+    );
+    assert.equal(fsSync.existsSync(path.join(runtimeDir, ".bridge-version")), false);
+
+    // 2. Concurrent bootstrap runs installFn only once via double-check locking
+    let installCalls = 0;
+    const mockInstall = async ({ runtimeDir: targetDir, hasLockfile }) => {
+      installCalls += 1;
+      assert.equal(hasLockfile, true);
+      await new Promise((r) => setTimeout(r, 80));
+      await fs.mkdir(path.join(targetDir, "node_modules", "@modelcontextprotocol", "sdk"), { recursive: true });
+      await fs.mkdir(path.join(targetDir, "node_modules", "ws"), { recursive: true });
+      await fs.writeFile(path.join(targetDir, "node_modules", "@modelcontextprotocol", "sdk", "package.json"), "{}", "utf8");
+      await fs.writeFile(path.join(targetDir, "node_modules", "ws", "package.json"), "{}", "utf8");
+    };
+
+    const [resA, resB] = await Promise.all([
+      ensureRuntimeReady({ pluginRoot, dataDir, installFn: mockInstall, lockOptions: { pollMs: 20 } }),
+      ensureRuntimeReady({ pluginRoot, dataDir, installFn: mockInstall, lockOptions: { pollMs: 20 } }),
+    ]);
+
+    assert.equal(installCalls, 1);
+    assert.equal(resA.entryPath, path.join(runtimeDir, "src", "mcp-server.mjs"));
+    assert.equal(resB.entryPath, resA.entryPath);
+    assert.equal(fsSync.existsSync(path.join(runtimeDir, "src", "obsolete.mjs")), false);
+    assert.equal((await fs.readFile(path.join(runtimeDir, ".bridge-version"), "utf8")).trim(), "1.0.8");
+
+    // 3. Subsequent call hits cache without running installFn
+    const resC = await ensureRuntimeReady({ pluginRoot, dataDir, installFn: mockInstall, lockOptions: { pollMs: 20 } });
+    assert.equal(installCalls, 1);
+    assert.equal(resC.bootstrapped, false);
+
+    // 4. Stale lock recovery
+    const staleLockDir = path.join(runtimeDir, ".stale.lock");
+    await fs.mkdir(staleLockDir);
+    const oldTime = new Date(Date.now() - 10_000);
+    await fs.utimes(staleLockDir, oldTime, oldTime);
+    const releaseStale = await acquireInstallLock(staleLockDir, { staleMs: 1_000, pollMs: 20, timeoutMs: 2_000 });
+    await releaseStale();
+    assert.equal(fsSync.existsSync(staleLockDir), false);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
 }
 
 await testFiles();
 testMarkdown();
 testConfig();
+await testPluginBootstrap();
 console.log("ALL_UNIT_TESTS_PASSED");

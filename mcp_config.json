@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "hub": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/plugin-mcp.mjs"
+      ],
+      "env": {
+        "GEMINI_BRIDGE_PORT": "18765",
+        "GEMINI_DEFAULT_CHAT_MODE": "keep",
+        "GEMINI_DEFAULT_MODEL": "keep",
+        "GEMINI_DEFAULT_THINKING_LEVEL": "keep"
+      },
+      "timeoutSeconds": 450
+    }
+  }
+}

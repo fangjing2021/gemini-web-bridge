@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "chrome-gemini",
+  "displayName": "Chrome Bridge for Gemini Web",
+  "version": "1.0.8",
+  "description": "Bidirectional MCP bridge connecting Antigravity to an authenticated Gemini Web Chrome session without API keys.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check gemini-web status and list open Gemini Web Chrome tabs",
+    "Send selected source file slices to Gemini Web for review",
+    "Read the latest response from the active Gemini Web Chrome tab"
+  ],
+  "author": {
+    "name": "fang",
+    "email": "9085769@gmail.com",
+    "url": "https://github.com/fangjing2021"
+  },
+  "homepage": "https://github.com/fangjing2021/gemini-web-bridge#readme",
+  "repository": "https://github.com/fangjing2021/gemini-web-bridge.git",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "chrome-extension",
+    "gemini-web",
+    "code-review",
+    "browser-bridge"
+  ]
+}

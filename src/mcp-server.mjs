@@ -10,6 +10,7 @@ import {
   AUTO_OPEN_TAB,
   BRIDGE_VERSION,
   CHROME_CONNECT_WAIT_MS,
+  DATA_DIR,
   DEFAULT_TAB_URL,
   DEFAULT_TIMEOUT_MS,
   HUB_BASE_URL,
@@ -17,6 +18,7 @@ import {
   HUB_TOKEN_FILE,
   LOGS_DIR,
   MCP_LOG_FILE,
+  PORT,
   TAB_READY_TIMEOUT_MS,
   UI_DEFAULTS,
 } from "./config.mjs";
@@ -104,9 +106,20 @@ function compareVersions(a, b) {
 }
 
 async function ensureHubRunning() {
+  let health = null;
   try {
-    const health = await fetchJson("/health", { method: "GET" }, 2_000);
+    health = await fetchJson("/health", { method: "GET" }, 2_000);
+  } catch {
+    // Hub not running yet -> start below
+  }
+
+  if (health) {
     if (!health.version || compareVersions(health.version, BRIDGE_VERSION) >= 0) {
+      if (health.dataDir && path.resolve(health.dataDir) !== path.resolve(DATA_DIR)) {
+        throw new Error(
+          `Port ${PORT} is already in use by another gemini-web-bridge Hub (pid=${health.pid ?? "unknown"}, dataDir="${health.dataDir}", expected dataDir="${DATA_DIR}"). Stop the other Hub instance or set a different GEMINI_BRIDGE_PORT.`
+        );
+      }
       if (health.version && compareVersions(health.version, BRIDGE_VERSION) > 0) {
         logError(`Hub is running newer version ${health.version} (MCP is ${BRIDGE_VERSION}); keeping newer Hub.`);
       }
@@ -125,20 +138,14 @@ async function ensureHubRunning() {
         } catch {}
       }
     }
-    if (!startingPromise) {
-      startingPromise = spawnNewHub().finally(() => {
-        startingPromise = null;
-      });
-    }
-    return startingPromise;
-  } catch {
-    if (!startingPromise) {
-      startingPromise = spawnNewHub().finally(() => {
-        startingPromise = null;
-      });
-    }
-    return startingPromise;
   }
+
+  if (!startingPromise) {
+    startingPromise = spawnNewHub().finally(() => {
+      startingPromise = null;
+    });
+  }
+  return startingPromise;
 }
 
 async function resolveProjectTabUrl(projectDir) {

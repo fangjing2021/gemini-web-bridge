@@ -2,6 +2,17 @@
 
 All notable changes to `gemini-web-bridge` are documented in this file.
 
+## [1.0.8] - 2026-12-08
+
+### Added
+- **Bilingual GitHub Documentation**: Restructured `README.md` into full English documentation paired with `README.zh-CN.md` (Simplified Chinese) and top language switchers.
+- **Antigravity Plugin Packaging (`agy plugin install`)**: Added `plugin.json` (`chrome-gemini`), `mcp_config.json`, `assets/logo.svg`, and `rules/gemini-web-bridge.md` (`model_decision`), passing `agy plugin validate --strict` cleanly.
+- **Writable `DATA_DIR` & Runtime Dependency Bootstrap**:
+  - Added `resolveDataDir()` (`GEMINI_BRIDGE_DATA_DIR` / `PLUGIN_DATA` fallback to repo root) in `src/config.mjs` so logs and transcripts persist safely outside read-only `${PLUGIN_ROOT}`.
+  - Added zero-dependency `scripts/plugin-mcp.mjs` with sibling `npm` discovery, lockfile-aware `${PLUGIN_DATA}/runtime/` dependency bootstrap, `stderr`-only child output, atomic `src/` cleanup, post-install `.bridge-version` marker, and double-checked `fs.mkdir` install locking.
+  - Added `dataDir` reporting on `/health` (`src/hub.mjs`) and mismatch conflict diagnostics in `src/mcp-server.mjs`.
+  - Expanded `test/run-tests.mjs` and `npm run check` coverage for the new plugin manifests and bootstrap logic.
+
 ## [1.0.7] - 2026-12-07
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "gemini-web-bridge",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Project-agnostic bidirectional MCP bridge between Antigravity and Gemini Web in Chrome",
   "author": "fang <9085769@gmail.com>",
   "license": "MIT",
@@ -20,7 +20,7 @@
   "scripts": {
     "hub": "node src/hub.mjs",
     "mcp": "node src/mcp-server.mjs",
-    "check": "node -e \"const fs=require('fs'),cp=require('child_process'); for(const f of ['src/config.mjs','src/files.mjs','src/hub.mjs','src/mcp-server.mjs','src/transcript.mjs','extension/background.js','extension/content.js','extension/markdown.js','extension/popup.js','test/run-tests.mjs']) cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}); for(const j of ['package.json','mcp_config.example.json','extension/manifest.json','extension/selectors.json']) JSON.parse(fs.readFileSync(j,'utf8')); console.log('CHECK_OK')\"",
+    "check": "node -e \"const fs=require('fs'),cp=require('child_process'); for(const f of ['src/config.mjs','src/files.mjs','src/hub.mjs','src/mcp-server.mjs','src/transcript.mjs','scripts/plugin-mcp.mjs','extension/background.js','extension/content.js','extension/markdown.js','extension/popup.js','test/run-tests.mjs']) cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'}); for(const j of ['package.json','plugin.json','mcp_config.json','mcp_config.example.json','extension/manifest.json','extension/selectors.json']) JSON.parse(fs.readFileSync(j,'utf8')); console.log('CHECK_OK')\"",
     "test": "node test/run-tests.mjs"
   },
   "dependencies": {

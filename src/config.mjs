@@ -19,11 +19,17 @@ export function parseIntClamp(val, fallback, min, max) {
   return Math.min(max, Math.max(min, parsed));
 }
 
-export const BRIDGE_VERSION = "1.0.7";
+export const BRIDGE_VERSION = "1.0.8";
 
 export const ROOT_DIR = path.resolve(__dirname, "..");
-export const TRANSCRIPTS_DIR = path.join(ROOT_DIR, "transcripts");
-export const LOGS_DIR = path.join(ROOT_DIR, "logs");
+
+export function resolveDataDir(env = process.env, fallbackRoot = ROOT_DIR) {
+  return path.resolve(env.GEMINI_BRIDGE_DATA_DIR || env.PLUGIN_DATA || fallbackRoot);
+}
+
+export const DATA_DIR = resolveDataDir();
+export const TRANSCRIPTS_DIR = path.join(DATA_DIR, "transcripts");
+export const LOGS_DIR = path.join(DATA_DIR, "logs");
 export const PID_FILE = path.join(LOGS_DIR, "hub.pid");
 export const HUB_TOKEN_FILE = path.join(LOGS_DIR, "hub.token");
 export const HUB_LOG_FILE = path.join(LOGS_DIR, "hub.log");
