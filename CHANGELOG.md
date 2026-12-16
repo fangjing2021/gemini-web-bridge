@@ -2,6 +2,12 @@
 
 All notable changes to `gemini-web-bridge` are documented in this file.
 
+## [1.0.9] - 2026-12-16
+
+### Added
+- **Origin Story & Tiered Dual-AI Positioning (`README.md`, `README.zh-CN.md`, `plugin.json`)**: Added a dedicated **Why We Built This / 设计初衷** section detailing how students and indie developers on quota-limited IDE tiers can pair fast IDE execution models (`Flash`) with their logged-in Gemini Web session (`Pro` / `Thinking` / `Neon`) for architecture planning, tricky debugging, and `[APPROVED]` code reviews without extra API keys or billing.
+- **Metadata Refinement**: Updated `plugin.json` and `package.json` descriptions and added `dual-ai`, `student`, `flash`, and `antigravity` discovery keywords.
+
 ## [1.0.8] - 2026-12-08
 
 ### Added

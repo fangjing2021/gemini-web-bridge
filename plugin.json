@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "chrome-gemini",
   "displayName": "Chrome Bridge for Gemini Web",
-  "version": "1.0.8",
-  "description": "Bidirectional MCP bridge connecting Antigravity to an authenticated Gemini Web Chrome session without API keys.",
+  "version": "1.0.9",
+  "description": "Pair fast IDE models (Flash) with Gemini Web (Pro / Thinking / Neon) for architecture & code review—zero API keys.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Check gemini-web status and list open Gemini Web Chrome tabs",
@@ -20,9 +20,13 @@
   "license": "MIT",
   "keywords": [
     "mcp",
-    "chrome-extension",
+    "antigravity",
+    "dual-ai",
+    "student",
+    "flash",
     "gemini-web",
     "code-review",
+    "chrome-extension",
     "browser-bridge"
   ]
 }

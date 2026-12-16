@@ -2,14 +2,15 @@
 
 [English](./README.md) | **简体中文**
 
-**Antigravity / MCP 客户端 ↔ Gemini 网页版双向通用通信桥接（Node.js Hub + MCP Stdio + Chrome MV3 扩展）**
+**让 IDE 里的 `Flash` 当手脚，让网页版 Gemini（`Pro` / `Thinking` / `Neon`）当架构大脑与代码总审——零 API Key、零额外账单，专为学生党与独立开发者打造的双 AI 协作桥接。**
 
-让任意项目的 AI 编码代理（如 Antigravity、Claude Desktop、Cursor 等 MCP 客户端）直接与 Chrome 浏览器中已登录的 [Gemini 网页版](https://gemini.google.com) 进行多轮双向通信：**零 API Key、零 AI Studio 费用、完全项目无关**，支持多项目标签页隔离、源码行号切片与哈希去重、原生附件上传、DOM 无损转 Markdown 以及全链路本地审计落盘。
+让任意项目的 AI 编码代理（如 Antigravity、Claude Desktop、Cursor 等 MCP 客户端）直接与 Chrome 浏览器中已登录的 [Gemini 网页版](https://gemini.google.com) 进行多轮双向通信：**完全项目无关**，支持多项目标签页隔离、源码行号切片与哈希去重、原生附件上传、DOM 无损转 Markdown 以及全链路本地审计落盘。
 
 ---
 
 ## 目录
 
+- [设计初衷：为什么做这个插件？](#设计初衷为什么做这个插件)
 - [核心特性](#核心特性)
 - [系统架构](#系统架构)
 - [安装指引](#安装指引)
@@ -22,6 +23,21 @@
 - [常见问题排查（FAQ）](#常见问题排查faq)
 - [目录结构](#目录结构)
 - [License & 免责声明](#license--免责声明)
+
+---
+
+## 设计初衷：为什么做这个插件？
+
+很多**学生用户**或使用免费 / 限额版 Antigravity（及其他 AI IDE）的开发者都有同感：**编辑器里用不了高级推理模型（或高级额度极其紧缺）**，日常几乎只能靠速度最快、额度宽裕的 **`Flash` 模型**硬扛全流程。`Flash` 在检索仓库、修改代码、跑编译和单测等“执行层”表现出色，但单独做复杂系统架构设计、疑难跨文件排错或严谨代码审查时容易顾此失彼。
+
+`gemini-web-bridge` 正是为此而生——把你 Chrome 里已登录的 [Gemini 网页版](https://gemini.google.com)（`Pro` / `Thinking` / `Neon`）接入本地 IDE，构建一套**分级双 AI 协同架构**：
+
+| 分工角色 | 模型层级 | 擅长任务 |
+| :--- | :--- | :--- |
+| **执行层（“手脚”）** | **Antigravity（`Flash` / IDE Agent）** | 本地只读检索、代码修改、执行构建与单元测试、按审稿意见快速落地修复。 |
+| **架构与总审（“大脑”）** | **Gemini 网页版（`Pro` / `Thinking` / `Neon`）** | 撰写与评审技术方案、跨文件/复杂日志根因诊断、提交前 Diff 复审（`[APPROVED]` 门禁）。 |
+
+通过 `inline_files` 精准行号切片 + SHA-256 哈希去重（未改代码自动替换为 `[FILE UNCHANGED]`）与 `attach_files` 原生日志上传，每次送审既省上下文又高效；**无需任何 API Key 或 AI Studio 额外计费**。事实上，**本仓库本身自 `v1.0.2` 起的架构迭代、Bug 排查与每次发版前审查，就是完全跑在这套自举工作流之上的**。
 
 ---
 

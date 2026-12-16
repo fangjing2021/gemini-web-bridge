@@ -19,7 +19,7 @@ export function parseIntClamp(val, fallback, min, max) {
   return Math.min(max, Math.max(min, parsed));
 }
 
-export const BRIDGE_VERSION = "1.0.8";
+export const BRIDGE_VERSION = "1.0.9";
 
 export const ROOT_DIR = path.resolve(__dirname, "..");
 

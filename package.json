@@ -1,7 +1,7 @@
 {
   "name": "gemini-web-bridge",
-  "version": "1.0.8",
-  "description": "Project-agnostic bidirectional MCP bridge between Antigravity and Gemini Web in Chrome",
+  "version": "1.0.9",
+  "description": "Pair fast IDE models (Flash) with Gemini Web (Pro / Thinking / Neon) via MCP in Chrome—zero API keys, built for students & indie devs",
   "author": "fang <9085769@gmail.com>",
   "license": "MIT",
   "type": "module",

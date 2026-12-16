@@ -2,14 +2,15 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-**Universal bidirectional MCP bridge between AI coding agents (Antigravity, Claude Desktop, Cursor) and Gemini Web in Chrome (Node.js Hub + MCP Stdio + Chrome MV3 Extension)**
+**Pair fast IDE models (`Flash`) with your logged-in Gemini Web (`Pro` / `Thinking` / `Neon`) as a dual-AI architect & reviewer — zero API keys, zero extra billing, built for students and indie devs.**
 
-Let any AI coding agent in any workspace exchange multi-turn messages directly with your logged-in [Gemini Web](https://gemini.google.com) session in Google Chrome: **zero API keys, zero AI Studio billing, completely project-agnostic**, with per-project Chrome tab isolation, line-sliced source sharing with SHA-256 deduplication, native file attachments, lossless DOM-to-Markdown extraction, and local Markdown audit transcripts.
+Let any AI coding agent in any workspace (Antigravity, Claude Desktop, Cursor) exchange multi-turn messages directly with your logged-in [Gemini Web](https://gemini.google.com) session in Google Chrome: **completely project-agnostic**, with per-project Chrome tab isolation, line-sliced source sharing with SHA-256 deduplication, native file attachments, lossless DOM-to-Markdown extraction, and local Markdown audit transcripts.
 
 ---
 
 ## Table of Contents
 
+- [Why We Built This](#why-we-built-this)
 - [Key Features](#key-features)
 - [System Architecture](#system-architecture)
 - [Installation Guide](#installation-guide)
@@ -22,6 +23,21 @@ Let any AI coding agent in any workspace exchange multi-turn messages directly w
 - [Troubleshooting FAQ](#troubleshooting-faq)
 - [Directory Structure](#directory-structure)
 - [License & Disclaimer](#license--disclaimer)
+
+---
+
+## Why We Built This
+
+Many students and indie developers using Antigravity (or other AI coding IDEs) on free, educational, or quota-limited tiers do **not** have reliable access to flagship reasoning models inside the editor — leaving fast, generous models like **`Flash`** to handle everything on their own. `Flash` excels at fast code search, file edits, and running builds/tests, yet struggles when left alone on complex architecture design, subtle multi-file bugs, or strict pre-commit reviews.
+
+`gemini-web-bridge` solves this with a **Tiered Dual-AI Workflow** — reusing the [Gemini Web](https://gemini.google.com) session you already have open in Chrome (`Pro` / `Thinking` / `Neon`) at **zero API key or extra API cost**:
+
+| Role | Model Tier | Best Responsibilities |
+| --- | --- | --- |
+| **Execution ("Hands")** | **Antigravity (`Flash` / local IDE agent)** | Read-only repo exploration, file editing, compiling, running unit tests, and applying review fixes quickly. |
+| **Architect & Reviewer ("Brain")** | **Gemini Web (`Pro` / `Thinking` / `Neon`)** | Architecture planning, root-cause diagnosis on tricky bugs/logs, and `[APPROVED]` pre-commit code/diff reviews. |
+
+To keep web prompts crisp and economical, `inline_files` sends exact `:start-end` line slices with per-tab SHA-256 deduplication (`[FILE UNCHANGED]` on unchanged repeats) while `attach_files` uploads logs/screenshots natively. In fact, **`gemini-web-bridge` itself has been designed, debugged, and code-reviewed (`[APPROVED]`) using this exact workflow since `v1.0.2`**.
 
 ---
 
